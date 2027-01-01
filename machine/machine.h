@@ -198,6 +198,8 @@ bool     vmapper_screen_1_invert(const vmapper *m);      /* reg3 bit1 */
 bool     vmapper_screen_2_invert(const vmapper *m);      /* reg4 bit1 */
 uint8_t  vmapper_row_height_screen_1(const vmapper *m);  /* ((get2(6)&0xf)+15)%16+1 */
 uint8_t  vmapper_row_height_screen_2(const vmapper *m);  /* ((get(6)&0xf)+15)%16+1  */
+uint8_t  vmapper_underline_row_screen_1(const vmapper *m); /* get2(6)>>4 */
+uint8_t  vmapper_underline_row_screen_2(const vmapper *m); /* get(6)>>4  */
 bool     vmapper_is_status_bar_phase(const vmapper *m);  /* reg6 hi nibble 0xF0 (cur or prev) */
 bool     vmapper_is_blink(const vmapper *m);             /* reg3 bit6 */
 static inline uint32_t vmapper_vram_offset_8000(const vmapper *m)    { (void)m; return 0x8000; }
@@ -225,6 +227,7 @@ typedef struct row_flags {
     bool     status_row;
     bool     screen_2;
     uint8_t  row_height; /* 1..16 (12/16 forced for status row) */
+    uint8_t  underline_row; /* font row that carries the underline */
     uint16_t font;       /* byte offset added to glyph base */
 } row_flags;
 

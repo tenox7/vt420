@@ -75,6 +75,9 @@ uint8_t vmapper_row_height_screen_2(const vmapper *m)
     return nibble_to_lines(m->mapper[6] & 0x0f);
 }
 
+uint8_t vmapper_underline_row_screen_1(const vmapper *m) { return m->mapper2[6] >> 4; }
+uint8_t vmapper_underline_row_screen_2(const vmapper *m) { return m->mapper[6] >> 4; }
+
 bool vmapper_is_status_bar_phase(const vmapper *m)
 {
     return (m->mapper[6] & 0xf0) == 0xf0 || (m->mapper2[6] & 0xf0) == 0xf0;
@@ -195,12 +198,15 @@ void decode_vram(const uint8_t *vram, const vmapper *m,
                                : vmapper_screen_1_132_columns(m);
         uint8_t row_height = screen_2 ? vmapper_row_height_screen_2(m)
                                       : vmapper_row_height_screen_1(m);
+        uint8_t underline_row = screen_2 ? vmapper_underline_row_screen_2(m)
+                                         : vmapper_underline_row_screen_1(m);
         font = (uint16_t)((font & 0xf0) * 0x80);
         if (status_row) {
             is_132 = true;
             /* Rust parity: ROM clamps the status row via a line-400 timer; force it */
             font = 0;
             row_height = row_height != 16 ? 12 : 16;
+            underline_row = (uint8_t)(row_height - 1);
         } else if (is_132) {
             font += 16;
         }
@@ -214,6 +220,7 @@ void decode_vram(const uint8_t *vram, const vmapper *m,
             .status_row = status_row,
             .screen_2 = screen_2,
             .row_height = row_height,
+            .underline_row = underline_row,
             .font = font,
         };
         row_cb(user, (uint8_t)row_idx, row, flags);

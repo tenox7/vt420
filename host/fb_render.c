@@ -101,7 +101,7 @@ static void fb_col_cb(void *user, uint8_t column, uint16_t char_code, cell_flags
             for (size_t x = 0; x < width; x++) {
                 size_t xo = ((size_t)column * width + x) * 8;
                 bool pixel = (r->font[(y + r->start_row) & 15] & (1u << x)) != 0;
-                if (cell_is_underline(attr) && y == (size_t)(r->flags.row_height - 1))
+                if (cell_is_underline(attr) && y + r->start_row == r->flags.underline_row)
                     pixel = true;
                 rgb8 cc = color[pixel];
                 uint8_t *px = r->frame + offset + xo;
@@ -112,7 +112,7 @@ static void fb_col_cb(void *user, uint8_t column, uint16_t char_code, cell_flags
             for (size_t x = 0; x < width; x++) {
                 size_t xo = ((size_t)column * width + x) * 4;
                 bool pixel = (r->font[(y + r->start_row) & 15] & (1u << x)) != 0;
-                if (cell_is_underline(attr) && y == (size_t)(r->flags.row_height - 1))
+                if (cell_is_underline(attr) && y + r->start_row == r->flags.underline_row)
                     pixel = true;
                 rgb8 cc = color[pixel];
                 uint8_t *px = r->frame + offset + xo;
