@@ -43,10 +43,15 @@ serial_test: $(OBJS) tests/serial_test.o
 comm_test: $(OBJS) tests/comm_test.o
 	$(CC) $(CFLAGS) -o $@ $^ $(LDLIBS)
 
-test: boot_test comm_test serial_test
+# includes host/sdl.c to reach its key handlers
+keypad_test: $(filter-out host/sdl.o,$(OBJS)) tests/keypad_test.o
+	$(CC) $(CFLAGS) -o $@ $^ $(LDLIBS)
+
+test: boot_test comm_test serial_test keypad_test
 	./boot_test
 	./comm_test
 	./serial_test
+	./keypad_test
 
 mcp_test: vt420
 	tests/mcp_test.sh ./vt420
@@ -57,6 +62,8 @@ mcp_test: vt420
 %.o: %.S
 	$(CC) $(CFLAGS) -c -o $@ $<
 
+tests/keypad_test.o: host/sdl.c
+
 host/roms_blob.o: $(ROMZ)
 
 $(BUILD)/roms/%.z: roms/%.bin
@@ -65,7 +72,7 @@ $(BUILD)/roms/%.z: roms/%.bin
 
 clean:
 	rm -f $(OBJS) main.o tests/boot_test.o tests/comm_test.o tests/serial_test.o \
-	      vt420 boot_test comm_test serial_test
+	      tests/keypad_test.o vt420 boot_test comm_test serial_test keypad_test
 	rm -rf $(BUILD)
 
 # ---- macOS app bundle / dmg / notarized release ----

@@ -119,6 +119,8 @@ not installed) and without the launching terminal's identity variables.
 
 Keys: F1–F20 map to the LK201 (F3 = Set-Up, F4 = switch session), arrows,
 Home/End/PgUp/PgDn = Find/Select/Prev/Next Screen, Backspace = Delete.
+Keypad in the SDL window: Num Lock = PF1, `/` = PF2, `*` = PF3, Shift+`*` = PF4,
+`+` = comma.
 Text mode is commanded via Ctrl+G: `q` quit, space pause, `1`–`5` = F1–F5,
 `h` hex view, `d` dump VRAM to /tmp/vram.bin.
 

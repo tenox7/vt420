@@ -8,3 +8,4 @@ build/
 .env
 dist/
 serial_test
+keypad_test

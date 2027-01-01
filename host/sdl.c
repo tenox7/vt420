@@ -107,7 +107,6 @@ static bool keydown_special(SDL_Keycode sym, lk201_special_key *out)
     case SDLK_LEFT:  *out = LK201_SK_LEFT;  return true;
     case SDLK_RIGHT: *out = LK201_SK_RIGHT; return true;
     case SDLK_RETURN:    *out = LK201_SK_RETURN; return true;
-    case SDLK_KP_ENTER:  *out = LK201_SK_RETURN; return true; /* winit NamedKey::Enter parity */
     case SDLK_BACKSPACE: *out = LK201_SK_DELETE; return true;
     case SDLK_TAB:       *out = LK201_SK_TAB;    return true;
     case SDLK_HOME:     *out = LK201_SK_FIND;        return true;
@@ -116,10 +115,44 @@ static bool keydown_special(SDL_Keycode sym, lk201_special_key *out)
     case SDLK_DELETE:   *out = LK201_SK_REMOVE;      return true;
     case SDLK_PAGEUP:   *out = LK201_SK_PREV_SCREEN; return true;
     case SDLK_PAGEDOWN: *out = LK201_SK_NEXT_SCREEN; return true;
-    case SDLK_NUMLOCKCLEAR: *out = LK201_SK_KP_PF1;  return true;
-    default: return false; /* numpad keys intentionally unmapped (Rust parity) */
+    default: return false;
     }
 }
+
+/* The numeric keypad by position, so it does not depend on Num Lock. A PC
+ * keypad has one key too few: Shift+* is PF4, and so is = on a Mac. */
+static bool keydown_keypad(SDL_Scancode code, bool *shift, lk201_special_key *out)
+{
+    switch (code) {
+    case SDL_SCANCODE_KP_0: *out = LK201_SK_KP0; return true;
+    case SDL_SCANCODE_KP_1: *out = LK201_SK_KP1; return true;
+    case SDL_SCANCODE_KP_2: *out = LK201_SK_KP2; return true;
+    case SDL_SCANCODE_KP_3: *out = LK201_SK_KP3; return true;
+    case SDL_SCANCODE_KP_4: *out = LK201_SK_KP4; return true;
+    case SDL_SCANCODE_KP_5: *out = LK201_SK_KP5; return true;
+    case SDL_SCANCODE_KP_6: *out = LK201_SK_KP6; return true;
+    case SDL_SCANCODE_KP_7: *out = LK201_SK_KP7; return true;
+    case SDL_SCANCODE_KP_8: *out = LK201_SK_KP8; return true;
+    case SDL_SCANCODE_KP_9: *out = LK201_SK_KP9; return true;
+    case SDL_SCANCODE_KP_PERIOD: *out = LK201_SK_KP_PERIOD; return true;
+    case SDL_SCANCODE_KP_ENTER:  *out = LK201_SK_KP_ENTER;  return true;
+    case SDL_SCANCODE_KP_MINUS:  *out = LK201_SK_KP_HYPHEN; return true;
+    case SDL_SCANCODE_KP_PLUS:
+    case SDL_SCANCODE_KP_COMMA:  *out = LK201_SK_KP_COMMA;  return true;
+    case SDL_SCANCODE_NUMLOCKCLEAR: *out = LK201_SK_KP_PF1; return true;
+    case SDL_SCANCODE_KP_DIVIDE: *out = LK201_SK_KP_PF2; return true;
+    case SDL_SCANCODE_KP_MULTIPLY:
+        *out = *shift ? LK201_SK_KP_PF4 : LK201_SK_KP_PF3;
+        *shift = false;
+        return true;
+    case SDL_SCANCODE_KP_EQUALS: *out = LK201_SK_KP_PF4; return true;
+    default: return false;
+    }
+}
+
+/* A keypad key also produces SDL_TEXTINPUT ("7"), which must not be typed a
+ * second time. Set by each keypad key, cleared by the next other key. */
+static bool keypad_text;
 
 /* SDL_KEYDOWN (repeat included): specials, Escape, and ctrl+char synthesis
  * (SDL_TEXTINPUT does not fire while ctrl is held). */
@@ -128,12 +161,17 @@ static void handle_keydown(const SDL_KeyboardEvent *ke, lk201_sender sender)
     bool ctrl = (ke->keysym.mod & KMOD_CTRL) != 0;
     bool shift = (ke->keysym.mod & KMOD_SHIFT) != 0;
     SDL_Keycode sym = ke->keysym.sym;
+    lk201_special_key key;
 
+    keypad_text = keydown_keypad(ke->keysym.scancode, &shift, &key);
+    if (keypad_text) {
+        send_special(sender, key, ctrl, shift);
+        return;
+    }
     if (sym == SDLK_ESCAPE) { /* raw, no modifier handling (Rust parity) */
         lk201_send_escape(sender);
         return;
     }
-    lk201_special_key key;
     if (keydown_special(sym, &key)) {
         send_special(sender, key, ctrl, shift);
         return;
@@ -148,8 +186,8 @@ static void handle_keydown(const SDL_KeyboardEvent *ke, lk201_sender sender)
 
 static void handle_textinput(const SDL_TextInputEvent *te, lk201_sender sender)
 {
-    if (SDL_GetModState() & KMOD_CTRL)
-        return; /* never double-send: ctrl chars come from SDL_KEYDOWN */
+    if (keypad_text || (SDL_GetModState() & KMOD_CTRL))
+        return; /* never double-send: these keys come from SDL_KEYDOWN */
     for (const char *p = te->text; *p; p++) {
         if ((unsigned char)*p < 0x80)
             lk201_send_char(sender, *p);
