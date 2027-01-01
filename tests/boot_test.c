@@ -122,6 +122,27 @@ int main(int argc, char **argv)
         return 1;
     }
 
+    /* North American model: no language or keyboard choice in Set-Up */
+    vt420_system_free(&boot_sys);
+    if (vt420_system_new(&boot_sys, rom, (uint32_t)rom_len, NULL, NULL, NULL) != 0) {
+        fprintf(stderr, "FAIL: vt420_system_new failed\n");
+        return 1;
+    }
+    vt420_system_set_north_american(&boot_sys, true);
+    i8051_cpu_init(&cpu);
+    for (uint32_t i = 0; i < BOOT_STEPS; i++)
+        vt420_system_step(&boot_sys, &cpu);
+    lk201_send_special_key(lk201_get_sender(&boot_sys.keyboard), LK201_SK_F3);
+    for (uint32_t i = 0; i < SETUP_STEPS; i++)
+        vt420_system_step(&boot_sys, &cpu);
+
+    screen = dump_screen(&boot_sys);
+    fprintf(stderr, "Screen text:\n%s\n\n", screen);
+    if (!strstr(screen, "Set-Up Directory") || strstr(screen, "Set-Up=English")) {
+        fprintf(stderr, "FAIL: not the North American Set-Up\n");
+        return 1;
+    }
+
     printf("PASS\n");
     vt420_system_free(&boot_sys);
     free(rom);

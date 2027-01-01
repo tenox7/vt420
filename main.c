@@ -34,6 +34,7 @@ typedef struct cli_args {
     bool           comm1_set, comm2_set;
     bool           show_vram, show_mapper;
     bool           log_enable, verbose, benchmark, skip_diagnostics, mcp;
+    bool           north_american, variant_set;
     machine_type   machine;
 } cli_args;
 
@@ -58,6 +59,7 @@ static const char USAGE[] =
     "      --skip-diagnostics   Skip diagnostics\n"
     "      --mcp                Run as an MCP server on stdio (for AI agents)\n"
     "      --machine <TYPE>     Machine type [default: vt420] [possible values: vt420, vt52x, vt510]\n"
+    "      --variant <TYPE>     VT420 model [default: world-wide] [possible values: world-wide, north-america]\n"
     "  -h, --help               Print help\n"
     "\n"
     "Session configuration (--comm1 / --comm2):\n"
@@ -103,6 +105,13 @@ static int parse_machine(const char *s, machine_type *out)
     if (strcmp(s, "vt420") == 0) { *out = MACHINE_VT420; return 0; }
     if (strcmp(s, "vt52x") == 0) { *out = MACHINE_VT52X; return 0; }
     if (strcmp(s, "vt510") == 0) { *out = MACHINE_VT510; return 0; }
+    return -1;
+}
+
+static int parse_variant(const char *s, bool *north_american)
+{
+    if (strcmp(s, "world-wide") == 0)    { *north_american = false; return 0; }
+    if (strcmp(s, "north-america") == 0) { *north_american = true; return 0; }
     return -1;
 }
 
@@ -231,6 +240,17 @@ static int parse_args(int argc, char **argv, cli_args *a)
             }
             continue;
         }
+        if ((r = flag_value(argc, argv, &i, "--variant", &v)) != 0) {
+            if (r < 0)
+                return -1;
+            if (parse_variant(v, &a->north_american) != 0) {
+                fprintf(stderr, "error: invalid value '%s' for '--variant' "
+                                "[possible values: world-wide, north-america]\n", v);
+                return -1;
+            }
+            a->variant_set = true;
+            continue;
+        }
         if ((r = flag_value(argc, argv, &i, "--comm1", &v)) != 0) {
             if (r < 0)
                 return -1;
@@ -290,6 +310,10 @@ static int parse_args(int argc, char **argv, cli_args *a)
     }
     if (a->mcp && (a->display_set || a->benchmark)) {
         fprintf(stderr, "error: '--mcp' cannot be used with '--display' or '--benchmark'\n");
+        return -1;
+    }
+    if (a->variant_set && a->machine != MACHINE_VT420) {
+        fprintf(stderr, "error: '--variant' requires the vt420 machine\n");
         return -1;
     }
     if (a->mcp && a->machine != MACHINE_VT420) {
@@ -368,6 +392,7 @@ static int run_vt420(const cli_args *args)
         free(rom);
         return 1;
     }
+    vt420_system_set_north_american(sys, args->north_american);
     machine m = vt420_machine(sys);
 
     LOG_INFOF("Starting CPU execution...");
@@ -473,7 +498,8 @@ static int run_mcp(const cli_args *args)
     if (!rom)
         return 1;
     int rc = mcp_run(rom, (uint32_t)rom_len, args->nvr_path,
-                     args->comm1_str, args->comm2_str, args->skip_diagnostics);
+                     args->comm1_str, args->comm2_str, args->skip_diagnostics,
+                     args->north_american);
     free(rom);
     return rc;
 }

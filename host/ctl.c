@@ -512,6 +512,7 @@ static int boot_locked(vt_ctl *c, char *err, size_t errlen)
         set_err(err, errlen, "vt420_system_new failed (see log)");
         return -1;
     }
+    vt420_system_set_north_american(c->sys, c->north_american);
     i8051_cpu_init(&c->cpu);
     if (c->skip_diagnostics)
         step_n_locked(c, CTL_DIAG_STEPS);
@@ -520,12 +521,14 @@ static int boot_locked(vt_ctl *c, char *err, size_t errlen)
 
 int ctl_start(vt_ctl *c, const uint8_t *rom, uint32_t rom_len,
               const char *nvr_path, const char *comm1, const char *comm2,
-              bool skip_diagnostics, double speed, char *err, size_t errlen)
+              bool skip_diagnostics, bool north_american, double speed,
+              char *err, size_t errlen)
 {
     memset(c, 0, sizeof *c);
     c->rom = rom;
     c->rom_len = rom_len;
     c->skip_diagnostics = skip_diagnostics;
+    c->north_american = north_american;
     c->speed = speed;
     c->nvr_path = dup_str(nvr_path);
     c->comm_cfg[0] = dup_str(comm1);

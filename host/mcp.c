@@ -526,12 +526,14 @@ static void handle_line(char *line)
 }
 
 int mcp_run(const uint8_t *rom, uint32_t rom_len, const char *nvr_path,
-            const char *comm1, const char *comm2, bool skip_diagnostics)
+            const char *comm1, const char *comm2, bool skip_diagnostics,
+            bool north_american)
 {
     char err[256];
 
     if (ctl_start(&g_ctl, rom, rom_len, nvr_path, comm1, comm2,
-                  skip_diagnostics, MCP_DEFAULT_SPEED, err, sizeof err) != 0) {
+                  skip_diagnostics, north_american, MCP_DEFAULT_SPEED,
+                  err, sizeof err) != 0) {
         fprintf(stderr, "mcp: %s\n", err);
         return 1;
     }

@@ -338,6 +338,10 @@ int  vt420_system_new(vt420_system *sys, const uint8_t *rom, uint32_t rom_len,
                       const struct session_config *comm2);
 void vt420_system_free(vt420_system *sys);
 
+/* P1.6 strap: low = North American model, high = world-wide (default). The
+ * firmware reads it once at power-up, so call this before the first step. */
+void vt420_system_set_north_american(vt420_system *sys, bool north_american);
+
 /* One instruction + peripheral ticks (order is load-bearing; see report).
  * Increments sys->instruction_count. */
 void vt420_system_step(vt420_system *sys, i8051_cpu *cpu);

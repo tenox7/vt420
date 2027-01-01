@@ -45,7 +45,8 @@ graph TD
 P1:
 
  - 7: Unused (doesn't match schematic)
- - 6: Program Enable (active low) - worldwide vs north american setting
+ - 6: Program Enable (active low) - worldwide (high) vs north american (low) setting.
+   Low removes the Set-Up language and keyboard dialects, and 9 (NRCS) from the DA1 response
  - 5: 232/423 Select (active high)
  - 4: DUART Reset (active high)
  - 0-3: Rotation Control (active high)

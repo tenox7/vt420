@@ -35,6 +35,7 @@ typedef struct vt_ctl {
     char         *nvr_path;    /* owned or NULL */
     char         *comm_cfg[2]; /* owned config strings or NULL = loopback */
     bool          skip_diagnostics;
+    bool          north_american;
     uint8_t      *frame;   /* FB_FRAME_BYTES RGBA scratch */
     char         *scratch; /* CTL_SCREEN_CAP screen-text scratch */
 
@@ -52,7 +53,8 @@ typedef struct vt_ctl {
  * --comm1-style config strings (NULL = loopback). 0 / -1 with err filled. */
 int  ctl_start(vt_ctl *c, const uint8_t *rom, uint32_t rom_len,
                const char *nvr_path, const char *comm1, const char *comm2,
-               bool skip_diagnostics, double speed, char *err, size_t errlen);
+               bool skip_diagnostics, bool north_american, double speed,
+               char *err, size_t errlen);
 void ctl_stop(vt_ctl *c);
 
 /* All operations below lock internally and may advance emulated time. */

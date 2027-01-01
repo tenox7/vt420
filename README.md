@@ -105,6 +105,7 @@ fast-forwards it.
                       exec CMD [--no-pty] [--rows N] [--cols N]
 --record FILE         record the display to an animated GIF (graphics mode)
 --machine TYPE        vt420 (default) | vt52x | vt510
+--variant TYPE        VT420 model: world-wide (default) | north-america
 --mcp                 run as an MCP server on stdio (see below)
 --benchmark           run 100M instructions and report speed
 --skip-diagnostics    fast-forward power-on self-test

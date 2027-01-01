@@ -440,6 +440,14 @@ fail:
     return -1;
 }
 
+void vt420_system_set_north_american(vt420_system *sys, bool north_american)
+{
+    if (north_american)
+        sys->video_row.p1_read &= (uint8_t)~0x40u;
+    else
+        sys->video_row.p1_read |= 0x40u;
+}
+
 void vt420_system_free(vt420_system *sys)
 {
     if (!sys)
